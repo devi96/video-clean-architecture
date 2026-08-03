@@ -1,0 +1,40 @@
+package {{package}}.api;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.reactive.function.server.RouterFunction;
+import org.springframework.web.reactive.function.server.ServerResponse;
+
+import static org.springframework.web.reactive.function.server.RequestPredicates.GET;
+import static org.springframework.web.reactive.function.server.RequestPredicates.POST;
+import org.springframework.web.reactive.function.server.RouterFunctions;
+
+import static org.springframework.web.reactive.function.server.RouterFunctions.route;
+
+/**
+ * WebFlux functional router that registers the A2A standard endpoints.
+ */
+@Configuration
+public class RouterRest {
+
+    @Bean
+    public RouterFunction<ServerResponse> routerFunction(Handler handler) {
+        RouterFunctions.Builder builder = route();
+
+        {{#agent-is-supervisor}}
+        // Supervisor/Orchestrator REST entrypoint
+        builder = builder.POST("/api/usecase/path", handler::orchestrate);
+        {{/agent-is-supervisor}}
+
+        {{#agent-is-collaborative}}
+        // Collaborative node REST entrypoints (primarily for metadata and debugging)
+        builder = builder.POST("/", handler::handleJsonRpc)
+                .POST("/message:send", handler::handleSendMessage)
+                .GET("/.well-known/agent-card.json", handler::handleAgentCard)
+                .GET("/.well-known/agent.json", handler::handleAgentCard)
+                .GET("/card", handler::handleAgentCard);
+        {{/agent-is-collaborative}}
+
+        return builder.build();
+    }
+}
